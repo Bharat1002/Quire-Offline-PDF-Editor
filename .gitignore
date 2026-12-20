@@ -1,0 +1,38 @@
+# Gradle & Build Outputs
+.gradle/
+build/
+**/build/
+local.properties
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+*.hprof
+
+# Keystores & Signing Secrets (NEVER commit!)
+*.jks
+*.keystore
+keystore.properties
+
+# Kotlin / KSP / Lint
+bin/
+gen/
+out/
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.vscode/
