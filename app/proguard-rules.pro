@@ -16,3 +16,5 @@
 -dontwarn org.apache.commons.logging.**
 -dontwarn org.bouncycastle.jsse.**
 -dontwarn org.bouncycastle.pqc.**
+# Optional JPEG2000 plugin referenced dynamically by PDFBox JPXFilter
+-dontwarn com.gemalto.jp2.**
