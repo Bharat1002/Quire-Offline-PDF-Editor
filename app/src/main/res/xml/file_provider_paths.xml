@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Scoped strictly to validated pending outputs for explicit user Sharesheet export -->
+    <files-path name="pending_exports" path="pending/" />
+    <cache-path name="share_exports" path="share/" />
+</paths>

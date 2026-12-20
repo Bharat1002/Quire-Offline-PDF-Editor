@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Quire folded paper sheets emblem (Warm Parchment & Ink Slate + Terracotta bookmark) -->
+    <path
+        android:fillColor="#FAF8F5"
+        android:pathData="M34,26 L68,26 L76,34 L76,82 L34,82 Z" />
+    <path
+        android:fillColor="#D9D2C5"
+        android:pathData="M68,26 L68,34 L76,34 Z" />
+    <path
+        android:fillColor="#C84B31"
+        android:pathData="M43,26 L51,26 L51,50 L47,46 L43,50 Z" />
+    <path
+        android:fillColor="#1B2432"
+        android:pathData="M41,58 L67,58 L67,61.5 L41,61.5 Z" />
+    <path
+        android:fillColor="#4A5568"
+        android:pathData="M41,66 L61,66 L61,69.5 L41,69.5 Z" />
+</vector>
