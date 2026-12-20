@@ -115,7 +115,7 @@ Record actual module task names in `docs/BUILD_ENVIRONMENT.md` during Wave 0; st
 
 ## 6. Git & GitHub Commit Policy
 
-* **Canonical Remote:** `origin` → `git@github.com:Bharat1002/-Quire-Offline-PDF-Editor.git` (`main` default branch).
+* **Canonical Remote:** `origin` → `git@github.com:Bharat1002/Quire-Offline-PDF-Editor.git` (`main` default branch).
 * **Conventional Commits Required:** Every commit uses `<type>(<scope>): <imperative summary>` with a concise body explaining *what changed*, *why*, and *which verification commands passed*:
   * `feat(viewer): ...`, `feat(home): ...`, `feat(tools): ...`
   * `fix(pdf-engine): ...`, `perf(viewer): ...`, `test(database): ...`
