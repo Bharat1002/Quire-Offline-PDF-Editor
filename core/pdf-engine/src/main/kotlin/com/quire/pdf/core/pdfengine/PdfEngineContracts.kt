@@ -35,6 +35,8 @@ interface PdfReadSession : Closeable {
     suspend fun renderPage(pageIndex: Int, target: RenderTarget): QuireResult<Bitmap>
     suspend fun search(query: String, onProgress: ProgressSink = {}): QuireResult<List<PdfSearchMatch>>
     suspend fun extractOutline(): QuireResult<List<PdfOutlineItem>>
+    suspend fun extractPageText(pageIndex: Int): QuireResult<String> =
+        QuireResult.Failure(com.quire.pdf.core.model.PdfError.UnsupportedFeature("Text extraction"))
 }
 
 interface PdfReadEngine {

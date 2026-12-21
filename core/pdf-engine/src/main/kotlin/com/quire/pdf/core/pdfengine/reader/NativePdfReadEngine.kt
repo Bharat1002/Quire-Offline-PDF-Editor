@@ -44,6 +44,7 @@ class NativePdfReadEngine internal constructor(
     private val dispatchers: QuireDispatchers,
     private val backendOpener: PdfRendererBackendOpener = AndroidPdfRendererBackendOpener,
     private val outlineExtractor: PdfOutlineExtractor = PdfOutlineExtractor { _, _ -> emptyList() },
+    private val pageTextExtractor: PdfPageTextExtractor = PdfPageTextExtractor { _, _, _ -> "" },
     private val bitmapFactory: (widthPx: Int, heightPx: Int) -> Bitmap = ::createWhiteBitmap,
 ) : PdfReadEngine {
 
@@ -134,6 +135,7 @@ class NativePdfReadEngine internal constructor(
                 passwordCopy = passwordCopy,
                 dispatchers = dispatchers,
                 outlineExtractor = outlineExtractor,
+                pageTextExtractor = pageTextExtractor,
                 bitmapFactory = bitmapFactory,
             ),
         )
@@ -195,6 +197,7 @@ class NativePdfReadSession internal constructor(
     private val passwordCopy: PdfPassword?,
     private val dispatchers: QuireDispatchers,
     private val outlineExtractor: PdfOutlineExtractor,
+    private val pageTextExtractor: PdfPageTextExtractor,
     private val bitmapFactory: (widthPx: Int, heightPx: Int) -> Bitmap,
 ) : PdfReadSession {
 
@@ -382,6 +385,34 @@ class NativePdfReadSession internal constructor(
                 } finally {
                     localPassword?.clear()
                 }
+            }
+        }
+    }
+
+    override suspend fun extractPageText(pageIndex: Int): QuireResult<String> {
+        if (closed.get()) return closedFailure()
+        if (pageIndex !in 0 until info.pageCount) return invalidPageFailure(pageIndex)
+
+        return withContext(dispatchers.io) {
+            currentCoroutineContext().ensureActive()
+            val localPassword = synchronized(passwordLock) {
+                if (closed.get()) null else passwordCopy?.let { PdfPassword(it.asCharArrayCopy()) }
+            }
+            if (closed.get()) {
+                localPassword?.clear()
+                return@withContext closedFailure()
+            }
+            try {
+                val text = pageTextExtractor.extractPageText(source, pageIndex, localPassword)
+                QuireResult.Success(text)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                QuireResult.Failure(
+                    PdfReadErrorMapper.mapRuntimeError(t, "Unable to extract text from this page."),
+                )
+            } finally {
+                localPassword?.clear()
             }
         }
     }

@@ -27,6 +27,11 @@ object PdfReadEngineFactory {
             dispatchers = dispatchers,
             scratchDirProvider = { stagingStore.scratchDir() },
         ),
+        pageTextExtractor = PdfBoxPageTextExtractor(
+            appContext = context.applicationContext,
+            dispatchers = dispatchers,
+            scratchDirProvider = { stagingStore.scratchDir() },
+        ),
     )
 
     /**
@@ -38,6 +43,11 @@ object PdfReadEngineFactory {
     ): PdfReadEngine = NativePdfReadEngine(
         dispatchers = dispatchers,
         outlineExtractor = PdfBoxOutlineExtractor(
+            appContext = null,
+            dispatchers = dispatchers,
+            scratchDirProvider = scratchDirProvider,
+        ),
+        pageTextExtractor = PdfBoxPageTextExtractor(
             appContext = null,
             dispatchers = dispatchers,
             scratchDirProvider = scratchDirProvider,

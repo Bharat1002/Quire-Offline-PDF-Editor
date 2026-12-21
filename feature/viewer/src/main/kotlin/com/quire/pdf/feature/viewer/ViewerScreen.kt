@@ -34,12 +34,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,6 +73,9 @@ import com.quire.pdf.feature.viewer.reader.OutlineSheetTab
 import com.quire.pdf.feature.viewer.reader.PageBitmapCache
 import com.quire.pdf.feature.viewer.reader.ViewerReaderPane
 import com.quire.pdf.feature.viewer.reader.ViewerReaderViewModel
+import com.quire.pdf.feature.viewer.readaloud.AndroidOfflineTtsBackend
+import com.quire.pdf.feature.viewer.readaloud.ReadAloudController
+import com.quire.pdf.feature.viewer.readaloud.ReadAloudMiniBar
 
 /**
  * Thin Coordinator shell uniting `:feature:viewer/reader` (Agent 08) and
@@ -125,6 +131,21 @@ fun ViewerRouteEntry(
     val annotationState by annotationViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showOverflowMenu by remember { mutableStateOf(false) }
+
+    val appContext = LocalContext.current.applicationContext
+    val readAloudScope = rememberCoroutineScope()
+    val readAloudController = remember(uriString, appContext) {
+        ReadAloudController(
+            scope = readAloudScope,
+            ttsBackend = AndroidOfflineTtsBackend(appContext),
+            extractPageText = { pageIdx -> readerViewModel.extractPageText(pageIdx) },
+            onNavigateToPage = { pageIdx -> readerViewModel.jumpToPage(pageIdx) },
+        )
+    }
+    val readAloudState by readAloudController.uiState.collectAsStateWithLifecycle()
+    DisposableEffect(readAloudController) {
+        onDispose { readAloudController.shutdown() }
+    }
 
     val readyState = readerState.loadState as? DocumentLoadState.Ready
     LaunchedEffect(uriString, readyState?.info?.formSupport) {
@@ -250,6 +271,17 @@ fun ViewerRouteEntry(
                                     onDismissRequest = { showOverflowMenu = false },
                                 ) {
                                     DropdownMenuItem(
+                                        text = { Text("Read Aloud (Offline)") },
+                                        onClick = {
+                                            showOverflowMenu = false
+                                            annotationViewModel.setEditing(false)
+                                            readAloudController.startFromPage(
+                                                pageIndex = readerState.currentPageIndex,
+                                                totalPages = readerState.pageCount,
+                                            )
+                                        },
+                                    )
+                                    DropdownMenuItem(
                                         text = { Text("Organize Pages") },
                                         onClick = {
                                             showOverflowMenu = false
@@ -308,6 +340,15 @@ fun ViewerRouteEntry(
                             password = null,
                         )
                     },
+                )
+            } else if (readAloudState.isVisible && readyState != null) {
+                ReadAloudMiniBar(
+                    state = readAloudState,
+                    onTogglePlayPause = readAloudController::togglePlayPause,
+                    onPreviousPage = readAloudController::previousPage,
+                    onNextPage = readAloudController::nextPage,
+                    onCycleSpeed = readAloudController::cycleSpeed,
+                    onClose = readAloudController::stopAndClose,
                 )
             }
         },

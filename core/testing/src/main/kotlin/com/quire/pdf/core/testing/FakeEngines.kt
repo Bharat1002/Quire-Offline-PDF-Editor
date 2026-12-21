@@ -39,6 +39,7 @@ class FakePdfReadSession(
     var closed = false
     var outline: List<PdfOutlineItem> = emptyList()
     var searchResults: List<PdfSearchMatch> = emptyList()
+    var pageTextByIndex: Map<Int, String> = emptyMap()
 
     override suspend fun getPageInfo(pageIndex: Int): QuireResult<PdfPageInfo> =
         QuireResult.Success(PdfPageInfo(pageIndex, 595f, 842f, 0))
@@ -54,6 +55,9 @@ class FakePdfReadSession(
 
     override suspend fun extractOutline(): QuireResult<List<PdfOutlineItem>> =
         QuireResult.Success(outline)
+
+    override suspend fun extractPageText(pageIndex: Int): QuireResult<String> =
+        QuireResult.Success(pageTextByIndex[pageIndex].orEmpty())
 
     override fun close() {
         closed = true

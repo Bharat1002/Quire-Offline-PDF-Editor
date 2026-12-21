@@ -609,6 +609,13 @@ class ViewerReaderViewModel(
         pageBitmapCache.onTrimMemory(level)
     }
 
+    /** Extracts text from [pageIndex] lazily off-main for strictly offline Read Aloud. */
+    suspend fun extractPageText(pageIndex: Int): QuireResult<String> {
+        val session = synchronized(sessionLock) { activeSession }
+            ?: return QuireResult.Failure(PdfError.Unknown("Document is not currently loaded."))
+        return session.extractPageText(pageIndex)
+    }
+
     /**
      * Releases file descriptors when the host Activity stops for non-password-protected PDFs
      * so descriptors are not held indefinitely in the background.
