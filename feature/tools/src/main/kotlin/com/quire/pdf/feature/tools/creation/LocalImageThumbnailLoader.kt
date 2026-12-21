@@ -2,11 +2,9 @@ package com.quire.pdf.feature.tools.creation
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Matrix
-import android.media.ExifInterface
 import android.net.Uri
 import android.util.LruCache
+import com.quire.pdf.core.common.PlatformImageDecoder
 import com.quire.pdf.core.common.QuireDispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -21,8 +19,9 @@ internal sealed interface ThumbnailDecodeResult {
 }
 
 /**
- * Offline, zero-network thumbnail decoder backed by platform [BitmapFactory] (`inSampleSize`)
- * and a byte-capped [LruCache].
+ * Offline, zero-network thumbnail decoder backed by Android 15+ [PlatformImageDecoder]
+ * (natively supporting JPEG, PNG, WebP, HEIC/HEIF, AVIF, and UltraHDR with automatic EXIF
+ * orientation) and a byte-capped [LruCache].
  *
  * Ownership safety: evicted bitmaps are intentionally NOT recycled so any Compose `ImageBitmap`
  * still referencing a bitmap on the UI thread remains valid until GC reclaims it.
@@ -50,11 +49,13 @@ internal class LocalImageThumbnailLoader(
         return withContext(dispatchers.io) {
             try {
                 val uri = Uri.parse(uriString)
-                val decoded = decodeDownsampledBitmap(uri, targetSizePx)
-                    ?: return@withContext ThumbnailDecodeResult.UnsupportedOrCorrupt
-                val oriented = applyExifOrientation(uri, decoded)
-                cache.put(cacheKey, oriented)
-                ThumbnailDecodeResult.Ready(oriented)
+                val decoded = PlatformImageDecoder.decodeSoftwareBitmap(
+                    context = appContext,
+                    uri = uri,
+                    maxEdgePx = targetSizePx,
+                ) ?: return@withContext ThumbnailDecodeResult.UnsupportedOrCorrupt
+                cache.put(cacheKey, decoded)
+                ThumbnailDecodeResult.Ready(decoded)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Throwable) {
@@ -65,71 +66,6 @@ internal class LocalImageThumbnailLoader(
 
     fun clearCache() {
         cache.evictAll()
-    }
-
-    private fun decodeDownsampledBitmap(uri: Uri, targetSizePx: Int): Bitmap? {
-        val resolver = appContext.contentResolver
-        val boundsOptions = BitmapFactory.Options().apply {
-            inJustDecodeBounds = true
-        }
-        resolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, boundsOptions)
-        } ?: return null
-
-        val srcWidth = boundsOptions.outWidth
-        val srcHeight = boundsOptions.outHeight
-        if (srcWidth <= 0 || srcHeight <= 0) {
-            return null
-        }
-
-        val decodeOptions = BitmapFactory.Options().apply {
-            inSampleSize = calculateInSampleSize(srcWidth, srcHeight, targetSizePx, targetSizePx)
-            inPreferredConfig = Bitmap.Config.RGB_565
-        }
-        return resolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOptions)
-        }
-    }
-
-    private fun applyExifOrientation(uri: Uri, source: Bitmap): Bitmap {
-        val orientation = try {
-            appContext.contentResolver.openInputStream(uri)?.use { stream ->
-                ExifInterface(stream).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION,
-                    ExifInterface.ORIENTATION_NORMAL,
-                )
-            } ?: ExifInterface.ORIENTATION_NORMAL
-        } catch (_: Throwable) {
-            ExifInterface.ORIENTATION_NORMAL
-        }
-
-        val matrix = Matrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                matrix.postRotate(90f)
-                matrix.preScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                matrix.postRotate(270f)
-                matrix.preScale(-1f, 1f)
-            }
-            else -> return source
-        }
-
-        return try {
-            val transformed = Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
-            if (transformed !== source) {
-                source.recycle()
-            }
-            transformed
-        } catch (_: Throwable) {
-            source
-        }
     }
 
     companion object {

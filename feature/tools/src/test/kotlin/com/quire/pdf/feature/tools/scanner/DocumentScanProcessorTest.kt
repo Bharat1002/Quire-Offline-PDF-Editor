@@ -64,4 +64,28 @@ class DocumentScanProcessorTest {
         source.recycle()
         warped.recycle()
     }
+
+    @Test
+    fun warpAndFilterBitmap_handlesDegenerateCornersGracefully() {
+        val source = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(Color.WHITE)
+        }
+        // Self-intersecting / collinear quad where Matrix.setPolyToPoly returns false
+        val degenerate = QuadCorners(
+            topLeft = NormalizedPoint(0.5f, 0.5f),
+            topRight = NormalizedPoint(0.5f, 0.5f),
+            bottomRight = NormalizedPoint(0.5f, 0.5f),
+            bottomLeft = NormalizedPoint(0.5f, 0.5f),
+        )
+        val warped = PlatformDocumentScanProcessor.warpAndFilterBitmap(
+            source = source,
+            corners = degenerate,
+            filter = ScanFilter.MAGIC_COLOR,
+            maxEdgePx = 1000,
+        )
+        assertThat(warped.width).isAtLeast(64)
+        assertThat(warped.height).isAtLeast(64)
+        source.recycle()
+        warped.recycle()
+    }
 }

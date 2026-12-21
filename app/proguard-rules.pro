@@ -4,7 +4,7 @@
 # Kotlinx Serialization (QuireRoute & pending output sidecar metadata)
 -keepattributes *Annotation*, InnerClasses
 -keep class com.quire.pdf.core.model.QuireRoute** { *; }
--keep class com.quire.pdf.core.common.PendingMetadataDto { *; }
+-keep class com.quire.pdf.core.common.PendingMetadataDto** { *; }
 
 # PDFBox-Android (Minimal entry & reflection-loaded filter/security classes)
 -keep class com.tom_roush.pdfbox.android.PDFBoxResourceLoader { *; }

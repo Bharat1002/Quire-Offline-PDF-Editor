@@ -81,6 +81,12 @@ class DocumentScannerViewModelTest {
         advanceUntilIdle()
         assertThat(vm.uiState.value.savedDestinationUri).isEqualTo("content://dest/receipts.pdf")
         assertThat(vm.uiState.value.pendingOutput).isNull()
+
+        // Capture errors surface cleanly through UI state
+        vm.onCaptureError("Capture failed. Please try again.")
+        assertThat(vm.uiState.value.error).isEqualTo(PdfError.Unknown("Capture failed. Please try again."))
+        vm.clearError()
+        assertThat(vm.uiState.value.error).isNull()
     }
 
     private class FakeScanProcessor(private val dir: File) : DocumentScanImageProcessor {

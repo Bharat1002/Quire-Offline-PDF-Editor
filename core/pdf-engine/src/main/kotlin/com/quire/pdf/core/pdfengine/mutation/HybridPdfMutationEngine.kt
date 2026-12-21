@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.media.ExifInterface
 import android.net.Uri
 import android.text.Layout
 import android.text.SpannableStringBuilder
@@ -17,6 +16,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.style.StyleSpan
 import com.quire.pdf.core.common.PdfSourceResolver
+import com.quire.pdf.core.common.PlatformImageDecoder
 import com.quire.pdf.core.common.QuireDispatchers
 import com.quire.pdf.core.common.ResolvedPdfSource
 import com.quire.pdf.core.common.StagingAndPendingStore
@@ -139,7 +139,7 @@ class HybridPdfMutationEngine(
 
                         val preparedBitmap = decodeAndPrepareImage(item)
                             ?: return@withPartFile QuireResult.Failure(
-                                PdfError.CorruptedDocument("Unable to decode image ${index + 1}."),
+                                PdfError.Unknown("Could not decode image ${index + 1}. Make sure the file is a valid image."),
                             )
 
                         try {
@@ -1394,47 +1394,14 @@ class HybridPdfMutationEngine(
 
     private fun decodeAndPrepareImage(item: ImageToPdfItem): Bitmap? {
         val uri = Uri.parse(item.uriString)
-        val exifOrientation = readExifOrientation(uri)
-
-        val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, boundsOpts)
-        } ?: return null
-
-        val rawW = boundsOpts.outWidth
-        val rawH = boundsOpts.outHeight
-        if (rawW <= 0 || rawH <= 0) return null
-
-        val sampleSize = computeInSampleSize(rawW, rawH, MAX_IMAGE_LONG_EDGE_PX)
-        val decodeOpts = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-
-        var current: Bitmap = appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOpts)
-        } ?: return null
+        var current: Bitmap = PlatformImageDecoder.decodeSoftwareBitmap(
+            context = appContext,
+            uri = uri,
+            maxEdgePx = MAX_IMAGE_LONG_EDGE_PX,
+        ) ?: return null
 
         try {
-            // 1. Apply EXIF orientation so bitmap matches upright UI preview
-            val exifMatrix = buildExifMatrix(exifOrientation)
-            if (exifMatrix != null) {
-                val oriented = Bitmap.createBitmap(
-                    current,
-                    0,
-                    0,
-                    current.width,
-                    current.height,
-                    exifMatrix,
-                    true,
-                )
-                if (oriented !== current) {
-                    current.recycle()
-                    current = oriented
-                }
-            }
-
-            // 2. Apply normalized crop (if provided)
+            // 1. Apply normalized crop (if provided; EXIF orientation is already applied by PlatformImageDecoder)
             val crop = item.cropNormalized?.clamped()
             if (crop != null && crop.width > 0.01f && crop.height > 0.01f) {
                 val leftPx = (crop.left * current.width).roundToInt().coerceIn(0, current.width - 1)
@@ -1450,7 +1417,7 @@ class HybridPdfMutationEngine(
                 }
             }
 
-            // 3. Apply explicit user rotation
+            // 2. Apply explicit user rotation
             if (item.rotation != RotationDegrees.DEG_0) {
                 val rotMatrix = AndroidMatrix().apply { postRotate(item.rotation.degrees.toFloat()) }
                 val rotated = Bitmap.createBitmap(
@@ -1468,7 +1435,7 @@ class HybridPdfMutationEngine(
                 }
             }
 
-            // 4. Cap long edge to MAX_IMAGE_LONG_EDGE_PX to prevent OOM on 50MP+ photos
+            // 3. Cap long edge to MAX_IMAGE_LONG_EDGE_PX to prevent OOM on 50MP+ photos
             val longEdge = max(current.width, current.height)
             if (longEdge > MAX_IMAGE_LONG_EDGE_PX) {
                 val scale = MAX_IMAGE_LONG_EDGE_PX.toFloat() / longEdge.toFloat()
@@ -1481,57 +1448,19 @@ class HybridPdfMutationEngine(
                 }
             }
 
-            // 5. Composite onto opaque white background so alpha PNGs never render black in JPEG
+            // 4. Composite onto opaque white background and mark opaque so PDFBox JPEGFactory
+            //    embeds a single clean DCT stream without allocating a redundant full-res SMask.
             val flattened = Bitmap.createBitmap(current.width, current.height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(flattened)
             canvas.drawColor(Color.WHITE)
             canvas.drawBitmap(current, 0f, 0f, null)
+            flattened.setHasAlpha(false)
             current.recycle()
             return flattened
         } catch (t: Throwable) {
             if (!current.isRecycled) current.recycle()
             throw t
         }
-    }
-
-    private fun readExifOrientation(uri: Uri): Int = runCatching {
-        appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            ExifInterface(stream).getAttributeInt(
-                ExifInterface.TAG_ORIENTATION,
-                ExifInterface.ORIENTATION_NORMAL,
-            )
-        } ?: ExifInterface.ORIENTATION_NORMAL
-    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-
-    private fun buildExifMatrix(orientation: Int): AndroidMatrix? {
-        val m = AndroidMatrix()
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
-            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.postScale(-1f, 1f)
-            ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.postScale(1f, -1f)
-            ExifInterface.ORIENTATION_TRANSPOSE -> {
-                m.postRotate(90f)
-                m.postScale(-1f, 1f)
-            }
-            ExifInterface.ORIENTATION_TRANSVERSE -> {
-                m.postRotate(270f)
-                m.postScale(-1f, 1f)
-            }
-            else -> return null
-        }
-        return m
-    }
-
-    private fun computeInSampleSize(width: Int, height: Int, maxEdge: Int): Int {
-        var sample = 1
-        var curMax = max(width, height)
-        while (curMax / 2 >= maxEdge) {
-            sample *= 2
-            curMax /= 2
-        }
-        return sample
     }
 
     private fun computeImagePageRect(

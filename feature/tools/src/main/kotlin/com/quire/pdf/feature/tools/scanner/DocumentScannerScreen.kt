@@ -3,8 +3,8 @@ package com.quire.pdf.feature.tools.scanner
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.Surface
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -97,6 +97,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.quire.pdf.core.common.PlatformImageDecoder
 import com.quire.pdf.core.common.QuireDispatchers
 import com.quire.pdf.core.common.StagingAndPendingStore
 import com.quire.pdf.core.model.NormalizedPoint
@@ -236,9 +237,7 @@ fun DocumentScannerRouteEntry(
                                 )
                             },
                             onOpenReview = vm::openReviewTray,
-                            onCaptureError = { msg ->
-                                // Show clean error without leaking paths
-                            },
+                            onCaptureError = vm::onCaptureError,
                         )
                     } else {
                         CameraPermissionExplanationPane(
@@ -375,6 +374,7 @@ private fun CameraCapturePane(
             .build()
     }
     var isCapturing by remember { mutableStateOf(false) }
+    var isCameraBound by remember { mutableStateOf(false) }
 
     LaunchedEffect(flashEnabled) {
         imageCapture.flashMode = if (flashEnabled) {
@@ -402,13 +402,16 @@ private fun CameraCapturePane(
                         preview,
                         imageCapture,
                     )
+                    isCameraBound = true
                 }.onFailure {
-                    onCaptureError("Camera preview unavailable on this device.")
+                    isCameraBound = false
+                    onCaptureError("Camera preview unavailable on this device. You can still import a photo from Gallery.")
                 }
             },
             mainExecutor,
         )
         onDispose {
+            isCameraBound = false
             runCatching { boundProvider?.unbindAll() }
         }
     }
@@ -454,26 +457,42 @@ private fun CameraCapturePane(
                 FloatingActionButton(
                     onClick = {
                         if (isCapturing) return@FloatingActionButton
+                        if (!isCameraBound) {
+                            onCaptureError("Camera is still initializing. Please try again.")
+                            return@FloatingActionButton
+                        }
                         isCapturing = true
                         val dir = File(scratchDir, "scans").apply { mkdirs() }
                         val outFile = File(dir, "raw_${UUID.randomUUID()}.jpg")
                         val options = ImageCapture.OutputFileOptions.Builder(outFile).build()
-                        imageCapture.takePicture(
-                            options,
-                            mainExecutor,
-                            object : ImageCapture.OnImageSavedCallback {
-                                override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                                    isCapturing = false
-                                    onPhotoCaptured(outFile)
-                                }
+                        imageCapture.targetRotation = previewView.display?.rotation ?: Surface.ROTATION_0
+                        runCatching {
+                            imageCapture.takePicture(
+                                options,
+                                mainExecutor,
+                                object : ImageCapture.OnImageSavedCallback {
+                                    override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                                        isCapturing = false
+                                        if (outFile.exists() && outFile.length() > 0L) {
+                                            onPhotoCaptured(outFile)
+                                        } else {
+                                            runCatching { outFile.delete() }
+                                            onCaptureError("Captured photo was empty. Please try again.")
+                                        }
+                                    }
 
-                                override fun onError(exception: ImageCaptureException) {
-                                    isCapturing = false
-                                    runCatching { outFile.delete() }
-                                    onCaptureError("Capture failed. Please try again.")
-                                }
-                            },
-                        )
+                                    override fun onError(exception: ImageCaptureException) {
+                                        isCapturing = false
+                                        runCatching { outFile.delete() }
+                                        onCaptureError("Capture failed. Please try again.")
+                                    }
+                                },
+                            )
+                        }.onFailure {
+                            isCapturing = false
+                            runCatching { outFile.delete() }
+                            onCaptureError("Capture failed. Please try again.")
+                        }
                     },
                     shape = CircleShape,
                 ) {
@@ -499,6 +518,12 @@ private fun CameraCapturePane(
     }
 }
 
+private sealed interface ScanPreviewState {
+    data object Loading : ScanPreviewState
+    data class Ready(val bitmap: Bitmap) : ScanPreviewState
+    data object Failed : ScanPreviewState
+}
+
 @Composable
 private fun AdjustCornersPane(
     capture: PendingRawCapture,
@@ -512,27 +537,15 @@ private fun AdjustCornersPane(
     onConfirm: () -> Unit,
 ) {
     val context = LocalContext.current
-    val previewBitmap by produceState<Bitmap?>(initialValue = null, capture.sourceUri) {
-        value = withContext(dispatchers.io) {
-            runCatching {
-                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(capture.sourceUri)?.use {
-                    BitmapFactory.decodeStream(it, null, opts)
-                }
-                val sample = PlatformDocumentScanProcessor.computeSampleSize(
-                    opts.outWidth.coerceAtLeast(1),
-                    opts.outHeight.coerceAtLeast(1),
-                    1080,
-                )
-                context.contentResolver.openInputStream(capture.sourceUri)?.use {
-                    BitmapFactory.decodeStream(
-                        it,
-                        null,
-                        BitmapFactory.Options().apply { inSampleSize = sample },
-                    )
-                }
-            }.getOrNull()
+    val previewState by produceState<ScanPreviewState>(initialValue = ScanPreviewState.Loading, capture.sourceUri) {
+        val decoded = withContext(dispatchers.io) {
+            PlatformImageDecoder.decodeSoftwareBitmap(
+                context = context.applicationContext,
+                uri = capture.sourceUri,
+                maxEdgePx = 1280,
+            )
         }
+        value = if (decoded != null) ScanPreviewState.Ready(decoded) else ScanPreviewState.Failed
     }
 
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
@@ -544,78 +557,124 @@ private fun AdjustCornersPane(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .background(Color.Black)
-                .onSizeChanged { boxSize = it }
-                .pointerInput(capture.corners, boxSize) {
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            if (boxSize.width <= 0 || boxSize.height <= 0) return@detectDragGestures
-                            val pts = listOf(
-                                capture.corners.topLeft,
-                                capture.corners.topRight,
-                                capture.corners.bottomRight,
-                                capture.corners.bottomLeft,
-                            )
-                            var bestIdx = -1
-                            var bestDist = Float.MAX_VALUE
-                            pts.forEachIndexed { idx, np ->
-                                val px = np.x * boxSize.width
-                                val py = np.y * boxSize.height
-                                val d = hypot(offset.x - px, offset.y - py)
-                                if (d < bestDist && d < 120f) {
-                                    bestDist = d
-                                    bestIdx = idx
-                                }
-                            }
-                            activeHandle = bestIdx
-                        },
-                        onDragEnd = { activeHandle = -1 },
-                        onDragCancel = { activeHandle = -1 },
-                        onDrag = { change, _ ->
-                            if (activeHandle in 0..3 && boxSize.width > 0 && boxSize.height > 0) {
-                                change.consume()
-                                val nx = (change.position.x / boxSize.width).coerceIn(0f, 1f)
-                                val ny = (change.position.y / boxSize.height).coerceIn(0f, 1f)
-                                onUpdateCorner(activeHandle, NormalizedPoint(nx, ny))
-                            }
-                        },
-                    )
-                },
+                .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            val bmp = previewBitmap
-            if (bmp != null) {
-                val filterMatrix = remember(capture.filter) {
-                    PlatformDocumentScanProcessor.buildFilterColorMatrix(capture.filter)
+            when (val currentPreview = previewState) {
+                ScanPreviewState.Loading -> {
+                    CircularProgressIndicator()
                 }
-                Image(
-                    bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Captured page preview",
-                    contentScale = ContentScale.FillBounds,
-                    colorFilter = filterMatrix?.let { ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(it.array)) },
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                CircularProgressIndicator()
-            }
 
-            // Draggable 4-corner quad overlay
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val tl = Offset(capture.corners.topLeft.x * size.width, capture.corners.topLeft.y * size.height)
-                val tr = Offset(capture.corners.topRight.x * size.width, capture.corners.topRight.y * size.height)
-                val br = Offset(capture.corners.bottomRight.x * size.width, capture.corners.bottomRight.y * size.height)
-                val bl = Offset(capture.corners.bottomLeft.x * size.width, capture.corners.bottomLeft.y * size.height)
-                val path = Path().apply {
-                    moveTo(tl.x, tl.y)
-                    lineTo(tr.x, tr.y)
-                    lineTo(br.x, br.y)
-                    lineTo(bl.x, bl.y)
-                    close()
+                ScanPreviewState.Failed -> {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = "Could not load this image for scanning.",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                        )
+                        OutlinedButton(onClick = onRetake) {
+                            Text("Retake / Choose Another")
+                        }
+                    }
                 }
-                drawPath(path = path, color = primaryColor, style = Stroke(width = 5f))
-                listOf(tl, tr, br, bl).forEach { corner ->
-                    drawCircle(color = Color.White, radius = 22f, center = corner)
-                    drawCircle(color = primaryColor, radius = 14f, center = corner)
+
+                is ScanPreviewState.Ready -> {
+                    val bmp = currentPreview.bitmap
+                    val imageAspect = (bmp.width.toFloat() / bmp.height.coerceAtLeast(1).toFloat())
+                        .coerceIn(0.25f, 4f)
+                    val filterMatrix = remember(capture.filter) {
+                        PlatformDocumentScanProcessor.buildFilterColorMatrix(capture.filter)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .aspectRatio(imageAspect)
+                            .onSizeChanged { boxSize = it }
+                            .pointerInput(capture.corners, boxSize) {
+                                detectDragGestures(
+                                    onDragStart = { offset ->
+                                        if (boxSize.width <= 0 || boxSize.height <= 0) return@detectDragGestures
+                                        val pts = listOf(
+                                            capture.corners.topLeft,
+                                            capture.corners.topRight,
+                                            capture.corners.bottomRight,
+                                            capture.corners.bottomLeft,
+                                        )
+                                        var bestIdx = -1
+                                        var bestDist = Float.MAX_VALUE
+                                        pts.forEachIndexed { idx, np ->
+                                            val px = np.x * boxSize.width
+                                            val py = np.y * boxSize.height
+                                            val d = hypot(offset.x - px, offset.y - py)
+                                            if (d < bestDist && d < 120f) {
+                                                bestDist = d
+                                                bestIdx = idx
+                                            }
+                                        }
+                                        activeHandle = bestIdx
+                                    },
+                                    onDragEnd = { activeHandle = -1 },
+                                    onDragCancel = { activeHandle = -1 },
+                                    onDrag = { change, _ ->
+                                        if (activeHandle in 0..3 && boxSize.width > 0 && boxSize.height > 0) {
+                                            change.consume()
+                                            val nx = (change.position.x / boxSize.width).coerceIn(0f, 1f)
+                                            val ny = (change.position.y / boxSize.height).coerceIn(0f, 1f)
+                                            onUpdateCorner(activeHandle, NormalizedPoint(nx, ny))
+                                        }
+                                    },
+                                )
+                            },
+                    ) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Captured page preview",
+                            contentScale = ContentScale.FillBounds,
+                            colorFilter = filterMatrix?.let { ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix(it.array)) },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+
+                        // Draggable 4-corner quad overlay aligned 1:1 with the upright image bounds
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val tl = Offset(capture.corners.topLeft.x * size.width, capture.corners.topLeft.y * size.height)
+                            val tr = Offset(capture.corners.topRight.x * size.width, capture.corners.topRight.y * size.height)
+                            val br = Offset(capture.corners.bottomRight.x * size.width, capture.corners.bottomRight.y * size.height)
+                            val bl = Offset(capture.corners.bottomLeft.x * size.width, capture.corners.bottomLeft.y * size.height)
+                            val path = Path().apply {
+                                moveTo(tl.x, tl.y)
+                                lineTo(tr.x, tr.y)
+                                lineTo(br.x, br.y)
+                                lineTo(bl.x, bl.y)
+                                close()
+                            }
+                            drawPath(path = path, color = primaryColor, style = Stroke(width = 5f))
+                            listOf(tl, tr, br, bl).forEach { corner ->
+                                drawCircle(color = Color.White, radius = 22f, center = corner)
+                                drawCircle(color = primaryColor, radius = 14f, center = corner)
+                            }
+                        }
+
+                        if (capture.rotation.degrees != 0) {
+                            Surface(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(8.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            ) {
+                                Text(
+                                    text = "Output ${capture.rotation.degrees}°",
+                                    style = QuireMonoTextStyle,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -661,7 +720,7 @@ private fun AdjustCornersPane(
                         }
                         Button(
                             onClick = onConfirm,
-                            enabled = !isProcessing,
+                            enabled = !isProcessing && previewState is ScanPreviewState.Ready,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             if (isProcessing) {
@@ -799,10 +858,10 @@ private fun ScannedPageCard(
 ) {
     val thumb by produceState<Bitmap?>(initialValue = null, item.processedFile) {
         value = withContext(dispatchers.io) {
-            runCatching {
-                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
-                BitmapFactory.decodeFile(item.processedFile.absolutePath, opts)
-            }.getOrNull()
+            PlatformImageDecoder.decodeFileSoftwareBitmap(
+                file = item.processedFile,
+                maxEdgePx = 512,
+            )
         }
     }
 

@@ -374,6 +374,10 @@ class DocumentScannerViewModel(
         _uiState.update { it.copy(pendingOutput = null, exportError = null) }
     }
 
+    fun onCaptureError(safeMessage: String) {
+        _uiState.update { it.copy(error = PdfError.Unknown(safeMessage)) }
+    }
+
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }

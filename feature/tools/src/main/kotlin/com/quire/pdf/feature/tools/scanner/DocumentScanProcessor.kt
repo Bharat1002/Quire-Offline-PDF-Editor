@@ -2,15 +2,15 @@ package com.quire.pdf.feature.tools.scanner
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.media.ExifInterface
+import android.graphics.RectF
 import android.net.Uri
+import com.quire.pdf.core.common.PlatformImageDecoder
 import com.quire.pdf.core.common.QuireDispatchers
 import com.quire.pdf.core.common.StagingAndPendingStore
 import com.quire.pdf.core.model.NormalizedPoint
@@ -90,7 +90,11 @@ class PlatformDocumentScanProcessor(
     ): File? = withContext(dispatchers.default) {
         currentCoroutineContext().ensureActive()
         val decoded = withContext(dispatchers.io) {
-            decodeBoundedExifBitmap(sourceUri, MAX_SCAN_EDGE_PX)
+            PlatformImageDecoder.decodeSoftwareBitmap(
+                context = appContext,
+                uri = sourceUri,
+                maxEdgePx = MAX_SCAN_EDGE_PX,
+            )
         } ?: return@withContext null
 
         var warped: Bitmap? = null
@@ -133,42 +137,6 @@ class PlatformDocumentScanProcessor(
         files.forEach { file ->
             runCatching { if (file.exists()) file.delete() }
         }
-    }
-
-    private fun decodeBoundedExifBitmap(uri: Uri, maxEdgePx: Int): Bitmap? {
-        val resolver = appContext.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: return null
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-
-        val sampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, maxEdgePx)
-        val decodeOpts = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        val raw = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, decodeOpts)
-        } ?: return null
-
-        val exifRotation = readExifRotationDegrees(uri)
-        if (exifRotation == 0f) return raw
-        val oriented = rotateBitmap(raw, exifRotation)
-        if (oriented !== raw && !raw.isRecycled) raw.recycle()
-        return oriented
-    }
-
-    private fun readExifRotationDegrees(uri: Uri): Float = try {
-        appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            when (ExifInterface(stream).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-                else -> 0f
-            }
-        } ?: 0f
-    } catch (_: Throwable) {
-        0f
     }
 
     companion object {
@@ -280,8 +248,23 @@ class PlatformDocumentScanProcessor(
                 outW.toFloat(), outH.toFloat(),
                 0f, outH.toFloat(),
             )
-            val matrix = Matrix().apply {
-                setPolyToPoly(srcPts, 0, dstPts, 0, 4)
+            val matrix = Matrix()
+            val polyApplied = matrix.setPolyToPoly(srcPts, 0, dstPts, 0, 4)
+            if (!polyApplied) {
+                val minX = minOf(c.topLeft.x, c.topRight.x, c.bottomRight.x, c.bottomLeft.x) * source.width
+                val maxX = maxOf(c.topLeft.x, c.topRight.x, c.bottomRight.x, c.bottomLeft.x) * source.width
+                val minY = minOf(c.topLeft.y, c.topRight.y, c.bottomRight.y, c.bottomLeft.y) * source.height
+                val maxY = maxOf(c.topLeft.y, c.topRight.y, c.bottomRight.y, c.bottomLeft.y) * source.height
+                val srcRect = if (maxX - minX >= 4f && maxY - minY >= 4f) {
+                    RectF(minX, minY, maxX, maxY)
+                } else {
+                    RectF(0f, 0f, source.width.toFloat(), source.height.toFloat())
+                }
+                matrix.setRectToRect(
+                    srcRect,
+                    RectF(0f, 0f, outW.toFloat(), outH.toFloat()),
+                    Matrix.ScaleToFit.FILL,
+                )
             }
 
             val output = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)

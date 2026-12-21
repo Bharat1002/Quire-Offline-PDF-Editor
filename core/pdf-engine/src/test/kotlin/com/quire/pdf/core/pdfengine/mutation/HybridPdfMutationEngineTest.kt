@@ -1,6 +1,8 @@
 package com.quire.pdf.core.pdfengine.mutation
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -12,12 +14,16 @@ import com.quire.pdf.core.common.ResolvedPdfSource
 import com.quire.pdf.core.common.StagingAndPendingStore
 import com.quire.pdf.core.model.CompressionPreset
 import com.quire.pdf.core.model.EncryptionConfig
+import com.quire.pdf.core.model.ImageToPdfItem
+import com.quire.pdf.core.model.ImagesToPdfRequest
 import com.quire.pdf.core.model.NormalizedPoint
 import com.quire.pdf.core.model.NormalizedRect
+import com.quire.pdf.core.model.PageMargin
 import com.quire.pdf.core.model.PageTransformSpec
 import com.quire.pdf.core.model.PdfAnnotationCommand
 import com.quire.pdf.core.model.PdfError
 import com.quire.pdf.core.model.PdfOperationProgress
+import com.quire.pdf.core.model.PdfPageSize
 import com.quire.pdf.core.model.PdfPassword
 import com.quire.pdf.core.model.PendingPdfOutput
 import com.quire.pdf.core.model.QuireResult
@@ -32,6 +38,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
 import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
@@ -76,6 +83,54 @@ class HybridPdfMutationEngineTest {
             stagingStore = stagingStore,
             dispatchers = dispatchers,
         ) as HybridPdfMutationEngine
+    }
+
+    @Test
+    fun createFromImages_buildsValidatedMultiPagePdfFromFileUrisAndHandlesCorruptInput() = runBlocking {
+        val jpegFile = writeSyntheticImage("scan_1.jpg", 320, 480, Bitmap.CompressFormat.JPEG)
+        val pngFile = writeSyntheticImage("photo_2.png", 400, 300, Bitmap.CompressFormat.PNG)
+
+        val result = engine.createFromImages(
+            ImagesToPdfRequest(
+                items = listOf(
+                    ImageToPdfItem(
+                        uriString = Uri.fromFile(jpegFile).toString(),
+                        rotation = RotationDegrees.DEG_90,
+                        cropNormalized = NormalizedRect(0.1f, 0.1f, 0.9f, 0.9f),
+                    ),
+                    ImageToPdfItem(
+                        uriString = Uri.fromFile(pngFile).toString(),
+                        rotation = RotationDegrees.DEG_0,
+                    ),
+                ),
+                pageSize = PdfPageSize.A4,
+                margin = PageMargin.SMALL,
+                jpegQuality = 85,
+                suggestedFileName = "Scanned_Notes.pdf",
+            ),
+        )
+
+        assertThat(result).isInstanceOf(QuireResult.Success::class.java)
+        val pending = (result as QuireResult.Success).data
+        assertThat(pending.pageCount).isEqualTo(2)
+        assertThat(pending.suggestedFileName).isEqualTo("Scanned_Notes.pdf")
+        assertNoOrphanPartFiles()
+
+        val outputFile = requireNotNull(stagingStore.openPendingFileForRead(pending.id))
+        openPdf(outputFile).use { doc ->
+            assertThat(doc.numberOfPages).isEqualTo(2)
+        }
+
+        // Empty/unreadable image returns clean Unknown error (not misleading "damaged PDF") and cleans .part
+        val emptyImg = tempFolder.newFile("empty.jpg")
+        val badResult = engine.createFromImages(
+            ImagesToPdfRequest(
+                items = listOf(ImageToPdfItem(uriString = Uri.fromFile(emptyImg).toString())),
+            ),
+        )
+        assertThat(badResult).isInstanceOf(QuireResult.Failure::class.java)
+        assertThat((badResult as QuireResult.Failure).error).isInstanceOf(PdfError.Unknown::class.java)
+        assertNoOrphanPartFiles()
     }
 
     @Test
@@ -400,6 +455,23 @@ class HybridPdfMutationEngineTest {
     // =========================================================================
     // Test Helpers & Fakes
     // =========================================================================
+
+    private fun writeSyntheticImage(
+        name: String,
+        width: Int,
+        height: Int,
+        format: Bitmap.CompressFormat,
+    ): File {
+        val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.drawColor(Color.rgb(30, 90, 180))
+        val file = tempFolder.newFile(name)
+        FileOutputStream(file).use { out ->
+            bmp.compress(format, 90, out)
+        }
+        bmp.recycle()
+        return file
+    }
 
     private fun createSyntheticPdf(name: String, pageRotations: List<Int>): File {
         PdfBoxInitializer.ensureInitialized(context)

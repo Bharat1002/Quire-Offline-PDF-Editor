@@ -1,5 +1,6 @@
 package com.quire.pdf.feature.tools.creation
 
+import android.provider.MediaStore
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -131,8 +132,13 @@ fun ImagesToPdfRouteEntry(
         onDispose { thumbnailLoader.clearCache() }
     }
 
+    val pickerMaxItems = remember {
+        runCatching { MediaStore.getPickImagesMaxLimit() }
+            .getOrDefault(MAX_IMAGES_TO_PDF)
+            .coerceIn(2, MAX_IMAGES_TO_PDF)
+    }
     val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickMultipleVisualMedia(MAX_IMAGES_TO_PDF),
+        contract = ActivityResultContracts.PickMultipleVisualMedia(pickerMaxItems),
     ) { uris ->
         if (uris.isNotEmpty()) {
             viewModel.addImageUris(uris.map { it.toString() })
@@ -367,7 +373,7 @@ internal fun ImagesToPdfScreen(
                     QuireEmptyState(
                         icon = Icons.Outlined.PhotoLibrary,
                         title = "Turn photos into a PDF",
-                        description = "Choose up to $MAX_IMAGES_TO_PDF JPEG, PNG, or WebP images. Everything runs strictly offline on your device.",
+                        description = "Choose up to $MAX_IMAGES_TO_PDF JPEG, PNG, WebP, HEIC, or AVIF images. Everything runs strictly offline on your device.",
                         primaryActionLabel = "Choose Images",
                         onPrimaryAction = onPickImages,
                     )
@@ -1009,9 +1015,9 @@ internal fun InlineErrorBanner(
 }
 
 private fun buildSkippedNoticeCopy(skippedCount: Int): String = if (skippedCount == 1) {
-    "1 unsupported or damaged image was skipped. Supported formats: JPEG, PNG, and WebP."
+    "1 unsupported or damaged image was skipped. Supported formats: JPEG, PNG, WebP, HEIC, and AVIF."
 } else {
-    "$skippedCount unsupported or damaged images were skipped. Supported formats: JPEG, PNG, and WebP."
+    "$skippedCount unsupported or damaged images were skipped. Supported formats: JPEG, PNG, WebP, HEIC, and AVIF."
 }
 
 internal fun PdfPageSize.toDisplayLabel(): String = when (this) {
