@@ -26,9 +26,10 @@ All **local build, static security, R8 Full Mode shrinking, 16 KB ELF alignment,
 | **Remote Code Source Scan** | `:app:verifyNoRemoteLoadingCode` | **PASS (0 findings)** |
 | **16 KB Page Size (ZIP + ELF64)** | `:app:verify16KbSupport` (`4/4` AndroidX `.so` `STORED` + `PT_LOAD p_align=16384`) | **PASS** |
 | **AOT Baseline Profiles** | `:baselineprofile:assembleBenchmarkRelease` + `assets/dexopt/baseline.prof` (`5,374 B`) | **PASS (Refresh on device before Play upload)** |
-| **Release Signing Keystore** | Production upload keystore (currently debug-signed for local smoke) | **REQUIRED BEFORE PLAY UPLOAD** |
+| **Release Signing Support** | `keystore.properties` / `QUIRE_KEYSTORE_*` env vars wired in `:app/build.gradle.kts` (`keystore.properties.example`) | **READY (Generate upload `.jks` locally before Play upload)** |
+| **GitHub Actions CI** | `.github/workflows/ci.yml` (241 unit tests + R8 Release + all 4 privacy/16 KB gates) | **PASS (Configured)** |
+| **Play Store Metadata & Privacy Policy** | `docs/PRIVACY_POLICY.md` + `docs/PLAY_STORE_LISTING.md` (Data Safety: No data collected/shared) | **READY (Enable GitHub Pages URL before Play upload)** |
 | **Physical API 35/36 & 16 KB Emulator E2E** | See `TEST_MATRIX.md` Section 2 | **REQUIRED BEFORE PLAY UPLOAD** |
-| **Play Store Metadata & Privacy Policy URL** | Data Safety ("No data collected / shared") + static GitHub Pages policy | **REQUIRED BEFORE PLAY UPLOAD** |
 
 ---
 
