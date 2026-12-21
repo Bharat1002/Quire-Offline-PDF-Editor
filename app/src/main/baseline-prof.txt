@@ -1,0 +1,32 @@
+# Initial AOT Baseline Profile for Quire: Offline PDF Editor
+# Covers startup, navigation, Home dashboard, Room/DataStore, and PDF Reader hot classes.
+# Refresh on Android 15/16 hardware via: .\gradlew.bat :app:generateReleaseBaselineProfile
+
+Lcom/quire/pdf/QuireApplication;
+HSPLcom/quire/pdf/QuireApplication;->onCreate()V
+Lcom/quire/pdf/QuireAppContainer;
+Lcom/quire/pdf/MainActivity;
+HSPLcom/quire/pdf/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lcom/quire/pdf/navigation/QuireNavHostKt;
+
+# Core startup, storage, database, and UI theme hot classes
+Lcom/quire/pdf/core/common/CommonModuleFactory;
+Lcom/quire/pdf/core/common/DefaultQuireDispatchers;
+Lcom/quire/pdf/core/common/DefaultSafUriHelper;
+Lcom/quire/pdf/core/common/DefaultStagingAndPendingStore;
+Lcom/quire/pdf/core/common/DefaultPdfSourceResolver;
+Lcom/quire/pdf/core/database/DatabaseModuleFactory;
+Lcom/quire/pdf/core/database/QuireDatabase;
+Lcom/quire/pdf/core/database/RoomRecentDocumentRepository;
+Lcom/quire/pdf/core/database/DataStorePreferencesRepository;
+Lcom/quire/pdf/core/ui/theme/QuireThemeKt;
+
+# Home & PDF Reader hot paths (kept separate from lazy PDFBox mutation classes)
+Lcom/quire/pdf/feature/home/HomeViewModel;
+Lcom/quire/pdf/feature/home/HomeScreenKt;
+Lcom/quire/pdf/feature/viewer/ViewerScreenKt;
+Lcom/quire/pdf/feature/viewer/reader/PageBitmapCache;
+Lcom/quire/pdf/feature/viewer/reader/ViewerReaderViewModel;
+Lcom/quire/pdf/feature/viewer/reader/ViewerReaderPaneKt;
+Lcom/quire/pdf/core/pdfengine/reader/NativePdfReadEngine;
+Lcom/quire/pdf/core/pdfengine/reader/NativePdfReadSession;

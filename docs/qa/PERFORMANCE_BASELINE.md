@@ -40,14 +40,26 @@ Verified mathematically by `:app:verify16KbSupport` parsing both ZIP storage met
 
 ---
 
-## 3. Runtime Performance Benchmarks (Pending `:baselineprofile` Module & Named Hardware)
+## 3. AOT Baseline Profiles & Runtime Macrobenchmarks (`:baselineprofile`)
 
-Per ADR-012, runtime thresholds will be recorded and frozen after running `:baselineprofile` Macrobenchmarks (Part 5.2) on named Android 15 (API 35) and Android 16 (API 36) devices:
+* **Bundled ART Profiles Verified inside `app-release.apk`:**
+  * `assets/dexopt/baseline.prof` (`5,374` bytes) + `assets/dexopt/baseline.profm` (`740` bytes)
+  * `baselineProfile { dexLayoutOptimization = true }` enabled in `:app` with `androidx.profileinstaller:1.4.1` (zero APK size regression: `app-release.apk` stays **`6.83 MB`**, `app-release.aab` **`8.14 MB`**).
+* **On-Device Regeneration & Macrobenchmark Commands:**
+  ```powershell
+  # Regenerate device-collected Baseline & Startup Profiles on an API 35/36 device/emulator
+  .\gradlew.bat :app:generateReleaseBaselineProfile
+
+  # Run Cold Startup & Frame Pacing Macrobenchmarks (CompilationMode.None vs Partial)
+  .\gradlew.bat :baselineprofile:connectedBenchmarkReleaseAndroidTest
+  ```
+
+Per ADR-012, runtime thresholds will be recorded and frozen after running the above benchmarks on named Android 15 (API 35) and Android 16 (API 36) devices:
 
 | Metric | Provisional Stretch Goal | API 35 Device Result | API 36 Device Result |
 | :--- | :---: | :---: | :---: |
-| Cold Start TTID | `< 450 ms` | _Pending Part 5.2 + device_ | _Pending Part 5.2 + device_ |
-| Open-to-First-Rendered-Page | `< 350 ms` (typical doc) | _Pending Part 5.2 + device_ | _Pending Part 5.2 + device_ |
-| Scroll P95 Frame Time (60/120 Hz) | `<= 8.3 ms` (120 Hz) | _Pending Part 5.2 + device_ | _Pending Part 5.2 + device_ |
+| Cold Start TTID | `< 450 ms` | _Pending physical/emulator run_ | _Pending physical/emulator run_ |
+| Open-to-First-Rendered-Page | `< 350 ms` (typical doc) | _Pending physical/emulator run_ | _Pending physical/emulator run_ |
+| Scroll P95 Frame Time (60/120 Hz) | `<= 8.3 ms` (120 Hz) | _Pending physical/emulator run_ | _Pending physical/emulator run_ |
 | Home Idle PSS | `< 65 MB` | _Pending device_ | _Pending device_ |
 | 100 MB / 500-Page Stress Peak PSS | `< 180 MB` | _Pending device_ | _Pending device_ |

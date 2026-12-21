@@ -12,7 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -55,9 +58,12 @@ class MainActivity : ComponentActivity() {
                 themeMode = preferences.themeMode,
                 useDynamicColor = preferences.useDynamicColor,
             ) {
+                @OptIn(ExperimentalComposeUiApi::class)
                 QuireAppLockGate(
                     appLockEnabled = preferences.appLockEnabled,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { testTagsAsResourceId = true },
                 ) {
                     val navController = rememberNavController()
                     QuireNavHost(

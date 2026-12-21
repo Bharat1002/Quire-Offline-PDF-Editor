@@ -1,0 +1,13 @@
+# Initial Startup Profile for DEX Layout Optimization (Android 15/16 cold start)
+Lcom/quire/pdf/QuireApplication;
+Lcom/quire/pdf/QuireAppContainer;
+Lcom/quire/pdf/MainActivity;
+Lcom/quire/pdf/navigation/QuireNavHostKt;
+Lcom/quire/pdf/core/common/CommonModuleFactory;
+Lcom/quire/pdf/core/common/DefaultQuireDispatchers;
+Lcom/quire/pdf/core/database/DatabaseModuleFactory;
+Lcom/quire/pdf/core/database/QuireDatabase;
+Lcom/quire/pdf/core/database/DataStorePreferencesRepository;
+Lcom/quire/pdf/core/ui/theme/QuireThemeKt;
+Lcom/quire/pdf/feature/home/HomeViewModel;
+Lcom/quire/pdf/feature/home/HomeScreenKt;

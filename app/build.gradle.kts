@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.quire.android.application)
     alias(libs.plugins.quire.android.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.androidx.baselineprofile)
 }
 
 android {
@@ -46,6 +47,11 @@ android {
     }
 }
 
+baselineProfile {
+    dexLayoutOptimization = true
+    automaticGenerationDuringBuild = false
+}
+
 dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:common"))
@@ -62,7 +68,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.profileinstaller)
     implementation(libs.kotlinx.serialization.json)
+
+    baselineProfile(project(":baselineprofile"))
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

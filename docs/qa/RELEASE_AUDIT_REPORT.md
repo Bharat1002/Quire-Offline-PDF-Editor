@@ -25,7 +25,7 @@ All **local build, static security, R8 Full Mode shrinking, 16 KB ELF alignment,
 | **Forbidden SDK Classpath** | `:app:verifyForbiddenSdkDependencies` (165 debug / 159 release) | **PASS (0 violations)** |
 | **Remote Code Source Scan** | `:app:verifyNoRemoteLoadingCode` | **PASS (0 findings)** |
 | **16 KB Page Size (ZIP + ELF64)** | `:app:verify16KbSupport` (`4/4` AndroidX `.so` `STORED` + `PT_LOAD p_align=16384`) | **PASS** |
-| **AOT Baseline Profiles** | `:baselineprofile` module | **NEXT (Part 5.2)** |
+| **AOT Baseline Profiles** | `:baselineprofile:assembleBenchmarkRelease` + `assets/dexopt/baseline.prof` (`5,374 B`) | **PASS (Refresh on device before Play upload)** |
 | **Release Signing Keystore** | Production upload keystore (currently debug-signed for local smoke) | **REQUIRED BEFORE PLAY UPLOAD** |
 | **Physical API 35/36 & 16 KB Emulator E2E** | See `TEST_MATRIX.md` Section 2 | **REQUIRED BEFORE PLAY UPLOAD** |
 | **Play Store Metadata & Privacy Policy URL** | Data Safety ("No data collected / shared") + static GitHub Pages policy | **REQUIRED BEFORE PLAY UPLOAD** |
