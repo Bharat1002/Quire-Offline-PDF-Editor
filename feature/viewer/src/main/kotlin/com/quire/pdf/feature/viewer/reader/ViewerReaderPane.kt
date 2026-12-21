@@ -43,6 +43,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Close
@@ -52,7 +53,6 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -1049,7 +1049,7 @@ fun OutlineAndBookmarksSheet(
 
                         flattenedOutline.isEmpty() -> {
                             QuireEmptyState(
-                                icon = Icons.Outlined.MenuBook,
+                                icon = Icons.AutoMirrored.Outlined.MenuBook,
                                 title = "No table of contents",
                                 description = "This PDF doesn't include a built-in outline. Use Bookmarks to save key pages.",
                             )

@@ -22,8 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.CallSplit
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CallSplit
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -242,7 +242,7 @@ internal fun SplitPdfScreen(
             when {
                 uiState.sourceUriString == null -> {
                     QuireEmptyState(
-                        icon = Icons.Outlined.CallSplit,
+                        icon = Icons.AutoMirrored.Outlined.CallSplit,
                         title = "Split a PDF into parts",
                         description = "Choose a PDF to split by custom page ranges or every N pages. Output files are exported as new copies into a folder you pick.",
                         primaryActionLabel = "Choose PDF",
@@ -678,7 +678,7 @@ private fun SplitBottomBar(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CallSplit,
+                    imageVector = Icons.AutoMirrored.Outlined.CallSplit,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

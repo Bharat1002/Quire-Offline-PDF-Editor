@@ -29,7 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.BrandingWatermark
+import androidx.compose.material.icons.automirrored.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.Button
@@ -249,7 +249,7 @@ fun WatermarkScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 QuireEmptyState(
-                    icon = Icons.Outlined.BrandingWatermark,
+                    icon = Icons.AutoMirrored.Outlined.BrandingWatermark,
                     title = "Add a vector text watermark",
                     description = "Stamp crisp translucent text such as CONFIDENTIAL or DRAFT across all pages or a custom range completely offline. Your original file is never modified.",
                     primaryActionLabel = "Select PDF",
@@ -555,7 +555,7 @@ fun WatermarkScreen(
                             .heightIn(min = 52.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.BrandingWatermark,
+                            imageVector = Icons.AutoMirrored.Outlined.BrandingWatermark,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

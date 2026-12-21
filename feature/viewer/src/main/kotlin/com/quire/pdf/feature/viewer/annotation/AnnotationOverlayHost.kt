@@ -24,11 +24,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.RotateLeft
+import androidx.compose.material.icons.automirrored.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.OpenInFull
-import androidx.compose.material.icons.rounded.RotateLeft
-import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -577,7 +577,7 @@ private fun InteractiveSignaturePlacementOverlay(
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.RotateLeft,
+                        imageVector = Icons.AutoMirrored.Rounded.RotateLeft,
                         contentDescription = "Rotate visual signature stamp counter-clockwise",
                     )
                 }
@@ -591,7 +591,7 @@ private fun InteractiveSignaturePlacementOverlay(
                     modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.RotateRight,
+                        imageVector = Icons.AutoMirrored.Rounded.RotateRight,
                         contentDescription = "Rotate visual signature stamp clockwise",
                     )
                 }

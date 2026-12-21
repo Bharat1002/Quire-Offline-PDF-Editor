@@ -25,8 +25,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.AutoAwesomeMotion
-import androidx.compose.material.icons.outlined.BrandingWatermark
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
@@ -604,7 +604,7 @@ private fun iconForQuickTool(toolId: String): ImageVector = when (toolId) {
     "split" -> Icons.Outlined.ContentCut
     "compress" -> Icons.Outlined.Compress
     "security" -> Icons.Outlined.Lock
-    "watermark" -> Icons.Outlined.BrandingWatermark
+    "watermark" -> Icons.AutoMirrored.Outlined.BrandingWatermark
     else -> Icons.Outlined.Description
 }
 

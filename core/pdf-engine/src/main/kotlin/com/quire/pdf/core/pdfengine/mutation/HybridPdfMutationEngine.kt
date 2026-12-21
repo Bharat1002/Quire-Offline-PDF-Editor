@@ -1272,7 +1272,7 @@ class HybridPdfMutationEngine(
                                     strokingAlphaConstant = opacity
                                 }
                                 cs.setGraphicsStateParameters(gState)
-                                cs.setNonStrokingColor(r, g, b)
+                                cs.setNonStrokingColor(r / 255f, g / 255f, b / 255f)
 
                                 cs.transform(Matrix.getTranslateInstance(visualW / 2f, visualH / 2f))
                                 cs.transform(Matrix.getRotateInstance(angleRad, 0f, 0f))
@@ -1618,7 +1618,7 @@ class HybridPdfMutationEngine(
             cs.setGraphicsStateParameters(gState)
         }
 
-        cs.setStrokingColor(r, g, b)
+        cs.setStrokingColor(r / 255f, g / 255f, b / 255f)
         cs.setLineCapStyle(1) // Round cap
         cs.setLineJoinStyle(1) // Round join
         val strokeWidthPt = (cmd.strokeWidthFraction * visualW).coerceAtLeast(0.5f)
@@ -1695,9 +1695,9 @@ class HybridPdfMutationEngine(
             cs.setGraphicsStateParameters(gState)
         }
         cs.setNonStrokingColor(
-            Color.red(cmd.argbColor),
-            Color.green(cmd.argbColor),
-            Color.blue(cmd.argbColor),
+            Color.red(cmd.argbColor) / 255f,
+            Color.green(cmd.argbColor) / 255f,
+            Color.blue(cmd.argbColor) / 255f,
         )
 
         cs.beginText()

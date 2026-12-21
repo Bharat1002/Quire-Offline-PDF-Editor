@@ -27,13 +27,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.RotateRight
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.RotateRight
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Warning
@@ -620,7 +620,7 @@ private fun SelectionActionBar(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.RotateRight,
+                    imageVector = Icons.AutoMirrored.Outlined.RotateRight,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
@@ -633,7 +633,7 @@ private fun SelectionActionBar(
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.RotateRight,
+                    imageVector = Icons.AutoMirrored.Outlined.RotateRight,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

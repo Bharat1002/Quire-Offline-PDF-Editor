@@ -89,7 +89,7 @@ class DefaultSafUriHelper internal constructor(
         if (uri.scheme == ContentResolver.SCHEME_FILE) {
             val file = uri.path?.let(::File)
             val readable = file != null && file.exists() && file.isFile && file.canRead()
-            val writable = readable && file != null && file.canWrite()
+            val writable = readable && file.canWrite()
             return UriAccess(
                 canRead = readable,
                 canWrite = writable,
