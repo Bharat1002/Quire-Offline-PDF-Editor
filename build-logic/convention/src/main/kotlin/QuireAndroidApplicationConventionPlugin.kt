@@ -20,6 +20,11 @@ class QuireAndroidApplicationConventionPlugin : Plugin<Project> {
                         "/META-INF/{AL2.0,LGPL2.1}",
                         "/META-INF/DEPENDENCIES",
                         "/META-INF/INDEX.LIST",
+                        "/DebugProbesKt.bin",
+                        "/kotlin-tooling-metadata.json",
+                        // BouncyCastle Post-Quantum & X509 CertPath tables unused by PDF AES-256 (~4 MB saved!)
+                        "/org/bouncycastle/pqc/**",
+                        "/org/bouncycastle/x509/CertPathReviewerMessages*.properties",
                     )
                 }
             }

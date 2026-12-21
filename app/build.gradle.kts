@@ -1,3 +1,5 @@
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
@@ -174,7 +176,7 @@ tasks.register("verifyNoRemoteLoadingCode") {
 
 tasks.register("verify16KbSupport") {
     group = "verification"
-    description = "Inspects the release APK for native .so libraries and reports ABI + uncompressed ZIP storage status."
+    description = "Inspects the release APK for native .so libraries, uncompressed ZIP storage, and ELF64 PT_LOAD 16 KB (2**14) alignment."
     dependsOn("assembleRelease")
     val releaseApkDir = layout.buildDirectory.dir("outputs/apk/release")
     doLast {
@@ -184,16 +186,52 @@ tasks.register("verify16KbSupport") {
             val soEntries = zip.entries().asSequence().filter { it.name.endsWith(".so") }.toList()
             if (soEntries.isEmpty()) {
                 logger.lifecycle("PASS [verify16KbSupport] -> ${apk.name} bundles 0 native .so libraries (100% 16 KB compatible).")
-            } else {
-                val compressed = soEntries.filter { it.method != ZipEntry.STORED }
-                soEntries.forEach { entry ->
-                    logger.lifecycle("  .so: ${entry.name} (method=${if (entry.method == 0) "STORED" else "DEFLATED"}, size=${entry.size} bytes)")
-                }
-                if (compressed.isNotEmpty()) {
-                    throw GradleException("16 KB VIOLATION: compressed .so entries found: ${compressed.map { it.name }}")
-                }
-                logger.lifecycle("PASS [verify16KbSupport] -> ${soEntries.size} native .so entries are STORED uncompressed (verify ELF LOAD 2**14 via llvm-objdump in Wave 5).")
+                return@use
             }
+            val violations = mutableListOf<String>()
+            soEntries.forEach { entry ->
+                val isStored = entry.method == ZipEntry.STORED
+                val bytes = zip.getInputStream(entry).use { it.readBytes() }
+                val minLoadAlign = readMinElf64LoadAlignment(bytes)
+                val alignLabel = if (minLoadAlign != null) "$minLoadAlign bytes" else "UNKNOWN"
+                logger.lifecycle("  .so: ${entry.name} (method=${if (isStored) "STORED" else "DEFLATED"}, size=${entry.size} B, min PT_LOAD p_align=$alignLabel)")
+                if (!isStored) {
+                    violations += "${entry.name}: compressed (must be STORED)"
+                }
+                if (minLoadAlign == null || minLoadAlign < 16_384L) {
+                    violations += "${entry.name}: ELF64 PT_LOAD p_align=$alignLabel (< 16384)"
+                }
+            }
+            if (violations.isNotEmpty()) {
+                throw GradleException("16 KB PAGE-SIZE VIOLATION:\n${violations.joinToString("\n")}")
+            }
+            logger.lifecycle("PASS [verify16KbSupport] -> ${soEntries.size} native .so entries verified STORED + ELF64 PT_LOAD p_align >= 16384 (2**14).")
         }
     }
+}
+
+fun readMinElf64LoadAlignment(elfBytes: ByteArray): Long? {
+    if (elfBytes.size < 64) return null
+    // Verify ELF magic 0x7F 'E' 'L' 'F' and ELFCLASS64 (2)
+    if (elfBytes[0] != 0x7F.toByte() || elfBytes[1] != 'E'.code.toByte() ||
+        elfBytes[2] != 'L'.code.toByte() || elfBytes[3] != 'F'.code.toByte() ||
+        elfBytes[4] != 2.toByte()
+    ) return null
+    val order = if (elfBytes[5] == 1.toByte()) ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN
+    val buf = ByteBuffer.wrap(elfBytes).order(order)
+    val ePhoff = buf.getLong(32).toInt()
+    val ePhentsize = buf.getShort(54).toInt() and 0xFFFF
+    val ePhnum = buf.getShort(56).toInt() and 0xFFFF
+    if (ePhoff <= 0 || ePhentsize < 56 || ePhnum <= 0) return null
+    var minAlign: Long? = null
+    for (i in 0 until ePhnum) {
+        val off = ePhoff + i * ePhentsize
+        if (off + 56 > elfBytes.size) break
+        val pType = buf.getInt(off)
+        if (pType == 1) { // PT_LOAD
+            val pAlign = buf.getLong(off + 48)
+            minAlign = if (minAlign == null) pAlign else minOf(minAlign, pAlign)
+        }
+    }
+    return minAlign
 }
