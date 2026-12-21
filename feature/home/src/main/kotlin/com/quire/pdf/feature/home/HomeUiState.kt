@@ -48,6 +48,7 @@ data class HomeQuickTool(
 )
 
 val DefaultHomeQuickTools: List<HomeQuickTool> = listOf(
+    HomeQuickTool(id = "scan", label = "Scan Document", route = QuireRoute.DocumentScanner),
     HomeQuickTool(id = "images_to_pdf", label = "Images to PDF", route = QuireRoute.ImagesToPdf()),
     HomeQuickTool(id = "notes_to_pdf", label = "Notes to PDF", route = QuireRoute.TextToPdf),
     HomeQuickTool(id = "merge", label = "Merge", route = QuireRoute.MergePdfs),

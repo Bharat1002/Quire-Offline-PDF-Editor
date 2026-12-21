@@ -17,6 +17,7 @@
 * **Local App Metadata:** Quire stores only lightweight local metadata on your device (recent file references, last-read page number, bookmarks, saved visual signature images, and display preferences). Cloud app backup (`android:allowBackup`) is disabled so your local signatures and recent history are not uploaded automatically.
 * **Passwords:** PDF passwords entered to open, lock, or unlock a document are held only transiently in memory during the active operation and are never saved to disk or logged.
 * **Optional Biometric Lock:** If you enable App Lock, authentication is handled locally by Android's system biometric / device-credential prompt (`USE_BIOMETRIC`). Quire never accesses or stores biometric data.
+* **Optional Camera for Document Scanning:** If you open *Scan Document*, Quire requests Android's `CAMERA` permission strictly to capture paper pages locally on your device. Camera access is optional—denying it leaves all other PDF features unaffected and still lets you import existing photos via Android's Photo Picker. Captured scratch images are stored only in private temporary cache and deleted automatically after saving or discarding.
 
 ## 3. External Android Services Outside Quire's Control
 * **Third-Party Document Providers:** Android's system file picker may display cloud storage apps that you have installed on your device (such as Google Drive, Dropbox, or Nextcloud). Those providers are separate applications governed by their own privacy policies and connectivity; Quire processes only the content stream Android hands to it locally.

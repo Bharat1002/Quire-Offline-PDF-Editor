@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.DocumentScanner
 import androidx.compose.material.icons.outlined.FileOpen
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GridView
@@ -598,6 +599,7 @@ private fun QuickToolCard(
 }
 
 private fun iconForQuickTool(toolId: String): ImageVector = when (toolId) {
+    "scan" -> Icons.Outlined.DocumentScanner
     "images_to_pdf" -> Icons.Outlined.Image
     "notes_to_pdf" -> Icons.Outlined.NoteAlt
     "merge" -> Icons.Outlined.AutoAwesomeMotion

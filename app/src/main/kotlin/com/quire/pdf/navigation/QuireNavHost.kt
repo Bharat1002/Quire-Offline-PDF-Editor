@@ -17,6 +17,7 @@ import com.quire.pdf.feature.tools.creation.TextToPdfRouteEntry
 import com.quire.pdf.feature.tools.pages.MergePdfsRouteEntry
 import com.quire.pdf.feature.tools.pages.PageOrganizerRouteEntry
 import com.quire.pdf.feature.tools.pages.SplitPdfRouteEntry
+import com.quire.pdf.feature.tools.scanner.DocumentScannerRouteEntry
 import com.quire.pdf.feature.tools.utilities.CompressPdfRouteEntry
 import com.quire.pdf.feature.tools.utilities.SecurityToolsRouteEntry
 import com.quire.pdf.feature.tools.utilities.WatermarkRouteEntry
@@ -207,6 +208,18 @@ fun QuireNavHost(
                 pageRangeParser = container.pageRangeParser,
                 stagingStore = container.common.stagingAndPendingStore,
                 safUriHelper = container.common.safUriHelper,
+                dispatchers = container.common.dispatchers,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenDocument = { savedUri ->
+                    navController.navigate(QuireRoute.Viewer(savedUri))
+                },
+            )
+        }
+
+        composable<QuireRoute.DocumentScanner> {
+            DocumentScannerRouteEntry(
+                mutationEngine = container.pdfMutationEngine,
+                stagingStore = container.common.stagingAndPendingStore,
                 dispatchers = container.common.dispatchers,
                 onNavigateBack = { navController.popBackStack() },
                 onOpenDocument = { savedUri ->

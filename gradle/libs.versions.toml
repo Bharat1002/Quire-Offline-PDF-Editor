@@ -26,6 +26,9 @@ datastore = "1.1.4"
 # Isolated PDF Manipulation Engine (Apache 2.0, pure Java, zero .so)
 pdfboxAndroid = "2.0.27.0"
 
+# Lightweight Offline Document Scanner (CameraX, Apache 2.0, zero OpenCV)
+camerax = "1.4.2"
+
 # Testing & Performance
 junit = "4.13.2"
 turbine = "1.2.0"
@@ -80,6 +83,12 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 
 # Isolated PDF Manipulation (Apache 2.0)
 pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
+
+# CameraX (Apache 2.0, offline document capture only)
+androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
+androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
+androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
+androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 
 # Testing & Performance
 junit = { group = "junit", name = "junit", version.ref = "junit" }

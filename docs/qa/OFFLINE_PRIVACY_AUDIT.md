@@ -2,7 +2,7 @@
 
 > **Audit Date:** 21 December 2026  
 > **App Version:** `1.0.0` (`versionCode = 1`, `com.quire.pdf`)  
-> **Build Audited:** Minified R8 Full Mode `app-release.apk` (`6.83 MB`) & `app-release.aab` (`8.14 MB`)  
+> **Build Audited:** Minified R8 Full Mode `app-release.apk` (`7.51 MB`) & `app-release.aab` (`8.97 MB`)  
 > **Verdict:** **PASS (Static & Build-Time Gates)** · *Runtime Airplane Mode walkthrough pending physical Android 15/16 device*
 
 ---
@@ -17,6 +17,7 @@ aapt2.exe dump permissions app\build\outputs\apk\release\app-release.apk
 Exact output:
 ```text
 package: com.quire.pdf
+uses-permission: name='android.permission.CAMERA'
 uses-permission: name='android.permission.USE_BIOMETRIC'
 uses-permission: name='android.permission.USE_FINGERPRINT'
 permission: com.quire.pdf.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
@@ -29,7 +30,8 @@ uses-permission: name='com.quire.pdf.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 | `INTERNET` / `ACCESS_NETWORK_STATE` / `ACCESS_WIFI_STATE` | **ABSENT (0)** | Confirmed by `aapt2 dump permissions` AND `:app:verifyNoInternetPermission` (Debug + Release). |
 | Advertising / Telemetry (`AD_ID`, `ACCESS_ADSERVICES_*`) | **ABSENT (0)** | Confirmed by `aapt2` and manifest merger. |
 | Broad Storage (`MANAGE_EXTERNAL_STORAGE`, `READ_EXTERNAL_STORAGE`) | **ABSENT (0)** | SAF & Android Photo Picker only. |
-| Camera / Microphone / Location | **ABSENT (0)** | Deferred to optional post-v1 Wave 6 branch. |
+| Camera (`android.permission.CAMERA`) | **Present (Optional Local Scan)** | `android.hardware.camera` marked `required="false"`; requested strictly at runtime when entering Scan Document, with Photo Picker fallback if denied. |
+| Microphone / Location | **ABSENT (0)** | Never requested. |
 | `USE_BIOMETRIC` / `USE_FINGERPRINT` | **Present (Optional Local Gate)** | Used strictly for optional on-device `QuireAppLockGate` (`BIOMETRIC_STRONG or DEVICE_CREDENTIAL`). |
 
 ---

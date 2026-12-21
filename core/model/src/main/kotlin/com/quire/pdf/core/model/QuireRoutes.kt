@@ -20,4 +20,5 @@ sealed interface QuireRoute {
     @Serializable data class CompressPdf(val uriString: String? = null) : QuireRoute
     @Serializable data class SecurityTools(val uriString: String? = null) : QuireRoute
     @Serializable data class WatermarkTool(val uriString: String? = null) : QuireRoute
+    @Serializable data object DocumentScanner : QuireRoute
 }

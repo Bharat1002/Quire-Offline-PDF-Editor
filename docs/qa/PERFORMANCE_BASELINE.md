@@ -7,10 +7,10 @@
 
 ## 1. Measured Binary & Package Sizes (Verified Locally)
 
-| Artifact | Wave 0 Baseline (Empty Shell) | Pre-Trim Full App (All 11 Screens) | **Post-Trim Full App (BouncyCastle PQC Excluded)** | Provisional Stretch Goal |
+| Artifact | Wave 0 Baseline | Post-Trim Core (v1.0–1.2) | **Full App + Read Aloud + CameraX Scanner** | Provisional Stretch Goal |
 | :--- | :---: | :---: | :---: | :---: |
-| **`app-release.apk`** (`arm64-v8a` + `x86_64`) | `7.76 MB` | `10.79 MB` | **`6.83 MB`** (`7,159,410 B`) | `< 15 MB` ✅ |
-| **`app-release.aab`** (Play Store Bundle) | — | `12.10 MB` | **`8.14 MB`** (`8,531,028 B`) | `< 18 MB` ✅ |
+| **`app-release.apk`** (`arm64-v8a` + `x86_64`) | `7.76 MB` | `6.83 MB` | **`7.51 MB`** (`7,874,343 B`) | `< 15 MB` ✅ |
+| **`app-release.aab`** (Play Store Bundle) | — | `8.14 MB` | **`8.97 MB`** (`9,409,155 B`) | `< 18 MB` ✅ |
 
 ### Key Optimization Finding (Part 5.1)
 Inspecting `app-release.apk` revealed **`4.04 MB` compressed (`7.97 MB` raw)** of unused BouncyCastle Post-Quantum Cryptography property files (`org/bouncycastle/pqc/crypto/picnic/lowmc.properties` and `org/bouncycastle/pqc/crypto/sike/p*.properties`) bundled transitively via PDFBox-Android's BouncyCastle dependency. Excluding `/org/bouncycastle/pqc/**`, `/org/bouncycastle/x509/CertPathReviewerMessages*.properties`, `/DebugProbesKt.bin`, and `/kotlin-tooling-metadata.json` in `QuireAndroidApplicationConventionPlugin` reduced the minified Release APK by **`3.96 MB` (-36.7%)** with zero functional impact on PDF AES-256 encryption/decryption.
@@ -33,8 +33,12 @@ Verified mathematically by `:app:verify16KbSupport` parsing both ZIP storage met
 | :--- | :---: | :---: | :---: | :---: |
 | `lib/arm64-v8a/libandroidx.graphics.path.so` | `10,096 B` | `STORED` | `16384` (`2**14`) | **PASS** |
 | `lib/arm64-v8a/libdatastore_shared_counter.so` | `7,112 B` | `STORED` | `16384` (`2**14`) | **PASS** |
+| `lib/arm64-v8a/libimage_processing_util_jni.so` | `29,008 B` | `STORED` | `16384` (`2**14`) | **PASS** |
+| `lib/arm64-v8a/libsurface_util_jni.so` | `4,832 B` | `STORED` | `16384` (`2**14`) | **PASS** |
 | `lib/x86_64/libandroidx.graphics.path.so` | `10,760 B` | `STORED` | `16384` (`2**14`) | **PASS** |
 | `lib/x86_64/libdatastore_shared_counter.so` | `6,224 B` | `STORED` | `16384` (`2**14`) | **PASS** |
+| `lib/x86_64/libimage_processing_util_jni.so` | `48,104 B` | `STORED` | `16384` (`2**14`) | **PASS** |
+| `lib/x86_64/libsurface_util_jni.so` | `4,928 B` | `STORED` | `16384` (`2**14`) | **PASS** |
 
 *Zero third-party native `.so` binaries (zero PdfiumAndroid, zero OpenCV, zero native Ink C++ loaders).*
 
